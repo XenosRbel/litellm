@@ -1,0 +1,402 @@
+.shell {
+  --ink: #0a0a0a;
+  --paper: #f5f5f3;
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  min-height: 100dvh;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.visual {
+  position: relative;
+  overflow: hidden;
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.canvas > canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.terminal {
+  position: absolute;
+  left: 44px;
+  bottom: 40px;
+  z-index: 1;
+  max-width: 22em;
+  margin: 0;
+  font:
+    13px/1.7 ui-monospace,
+    Menlo,
+    "SF Mono",
+    monospace;
+  white-space: pre;
+  opacity: 0.85;
+}
+
+.terminal::after {
+  content: "▍";
+  animation: blink 1s steps(1) infinite;
+}
+
+.terminalLine {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  clip-path: inset(0 100% 0 0);
+  animation: typeLine 1.1s steps(30, end) forwards;
+}
+
+@keyframes typeLine {
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+.panel {
+  display: grid;
+  place-items: center;
+  padding: 56px 32px;
+  overflow: auto;
+}
+
+.form {
+  width: min(380px, 100%);
+}
+
+.brand {
+  display: block;
+  width: auto;
+  height: 26px;
+  margin-bottom: 30px;
+}
+
+.title {
+  margin: 0;
+  font:
+    400 32px/1.1 "Iowan Old Style",
+    "Palatino Linotype",
+    Palatino,
+    Georgia,
+    serif;
+  letter-spacing: -0.01em;
+}
+
+.subtitle {
+  margin: 6px 0 26px;
+  font-size: 14px;
+  opacity: 0.6;
+}
+
+.notice {
+  position: relative;
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.notice[data-tone="error"] {
+  border-color: currentColor;
+}
+
+.noticeTitle {
+  display: block;
+  margin-bottom: 5px;
+  padding-right: 20px;
+  font:
+    400 10px/1.6 ui-monospace,
+    Menlo,
+    monospace;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  opacity: 0.6;
+}
+
+.noticeBody {
+  margin: 0;
+}
+
+.noticeBody + .noticeBody {
+  margin-top: 6px;
+}
+
+.noticeBody a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.noticeClose {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  padding: 4px;
+  border: 0;
+  background: none;
+  color: inherit;
+  opacity: 0.5;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+
+.noticeClose:hover,
+.noticeClose:focus-visible {
+  opacity: 1;
+}
+
+.code {
+  padding: 1px 4px;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 11px;
+}
+
+.field {
+  position: relative;
+  gap: 4px;
+  margin-bottom: 20px;
+}
+
+.field > label {
+  position: absolute;
+  left: 0;
+  top: 20px;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1;
+  opacity: 0.55;
+  pointer-events: none;
+  transform-origin: left;
+  transition:
+    transform 0.22s ease,
+    opacity 0.22s ease;
+}
+
+.field:focus-within > label,
+.field:has(input:not(:placeholder-shown)) > label {
+  transform: translateY(-15px) scale(0.76);
+  opacity: 0.8;
+}
+
+.input {
+  width: 100%;
+  height: auto;
+  padding: 22px 0 8px;
+  font: inherit;
+  font-size: 15px;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+  border-radius: 0;
+  box-shadow: none;
+  outline: 0;
+  transition:
+    border-color 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.input:focus {
+  border-bottom-color: currentColor;
+  box-shadow: 0 1px 0 currentColor;
+}
+
+.input[aria-invalid="true"] {
+  border-bottom-color: var(--destructive);
+}
+
+.inputToggle {
+  padding-right: 96px;
+}
+
+.input:disabled {
+  opacity: 0.5;
+}
+
+.input:-webkit-autofill {
+  -webkit-text-fill-color: var(--ink);
+  box-shadow: 0 0 0 1000px var(--paper) inset;
+}
+
+.reveal {
+  position: absolute;
+  top: 21px;
+  right: 0;
+  width: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font:
+    400 10px/1 ui-monospace,
+    Menlo,
+    monospace;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.45;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+
+.reveal:hover:not(:disabled),
+.reveal:focus-visible {
+  opacity: 1;
+}
+
+.fieldStatic {
+  position: relative;
+  gap: 0;
+  margin-bottom: 20px;
+}
+
+.staticLabel {
+  display: block;
+  margin-bottom: 8px;
+  font:
+    400 10px/1 ui-monospace,
+    Menlo,
+    monospace;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  opacity: 0.6;
+}
+
+.selectTrigger {
+  width: 100%;
+  height: auto;
+  padding: 10px 24px 10px 0;
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: 14px;
+}
+
+.selectTrigger:focus-visible {
+  border-bottom-color: currentColor;
+  box-shadow: 0 1px 0 currentColor;
+  outline: 0;
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 15px;
+  border: 1px solid var(--ink);
+  font: inherit;
+  font-size: 15px;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition:
+    background-color 0.3s,
+    color 0.3s,
+    opacity 0.3s;
+}
+
+.primary {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.primary:hover:not(:disabled) {
+  background: transparent;
+  color: var(--ink);
+}
+
+.secondary {
+  background: transparent;
+  color: var(--ink);
+}
+
+.secondary:hover:not(:disabled) {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.button:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+.primary[data-loading="true"] {
+  background: repeating-linear-gradient(
+    115deg,
+    var(--ink) 0 7px,
+    color-mix(in srgb, var(--ink) 55%, var(--paper)) 7px 14px
+  );
+  background-size: 40px 100%;
+  color: var(--paper);
+  cursor: progress;
+  animation: stripes 0.7s linear infinite;
+}
+
+@keyframes stripes {
+  to {
+    background-position: 40px 0;
+  }
+}
+
+@media (max-width: 900px) {
+  .shell {
+    grid-template-columns: 1fr;
+    grid-template-rows: 200px 1fr;
+  }
+
+  .panel {
+    place-items: start center;
+    padding: 32px 24px 48px;
+  }
+
+  .terminal {
+    left: 24px;
+    bottom: 20px;
+    font-size: 11px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .terminal::after,
+  .primary[data-loading="true"] {
+    animation: none;
+  }
+
+  .terminalLine {
+    clip-path: none;
+    animation: none;
+  }
+}

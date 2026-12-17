@@ -9550,6 +9550,9 @@
       "title": "管理 UI 已禁用",
       "description": "管理员已禁用管理 UI。若要重新启用，请更新以下环境变量："
     },
+    "visual": {
+      "caption": "> 正在初始化 LiteLLM 代理…\n> 正在加载模型路由…\n> 等待您的到来"
+    },
     "form": {
       "title": "登录",
       "subtitle": "登录 LiteLLM 管理 UI。",

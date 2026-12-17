@@ -10,13 +10,8 @@ import {
   getRuntimeBackendBaseUrl,
   switchToWorkerUrl,
 } from "@/components/networking";
-import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/shared/Alert";
-import { PasswordInput } from "@/components/shared/PasswordInput";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { FormField } from "@/components/shared/form/FormField";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { UiLoadingSpinner } from "@/components/ui/ui-loading-spinner";
@@ -25,8 +20,9 @@ import { clearTokenCookies, getCookieFromDocument } from "@/utils/cookieUtils";
 import { isJwtExpired } from "@/utils/jwtUtils";
 import { consumeReturnUrl, getLoginUrl, getReturnUrl, isValidReturnUrl } from "@/utils/returnUrlUtils";
 import { navigateToUiPage } from "@/utils/uiNavigation";
-import { CircleAlert, Info, TriangleAlert, X } from "lucide-react";
+import { X } from "lucide-react";
 import { useEffect, useId, useState } from "react";
+import type { Control } from "react-hook-form";
 import { Trans, useTranslation } from "react-i18next";
 import { z } from "zod";
 import { useWorker } from "@/hooks/useWorker";
@@ -34,6 +30,9 @@ import i18n from "@/i18n/i18n";
 import { uiHref } from "@/utils/uiHref";
 import { productNames } from "@/i18n/untranslated/productNames";
 import { cn } from "@/lib/cva.config";
+
+import { LoginShell } from "./LoginBackdrop";
+import styles from "./LoginPage.module.css";
 
 const loginSchema = z.object({
   username: z.string().min(1, { error: () => i18n.t("login.schema.usernameRequired") }),
@@ -67,6 +66,10 @@ export function LoginLogo({ proxyBaseUrl }: { proxyBaseUrl?: string }) {
   );
 }
 
+function BrandMark() {
+  return <img src={uiHref("assets/logos/litellm_logo.png")} alt={productNames.liteLLM} className={styles.brand} />;
+}
+
 function SsoEnabledNotice() {
   const { t } = useTranslation();
   const [dismissed, setDismissed] = useState(false);
@@ -76,29 +79,56 @@ function SsoEnabledNotice() {
   }
 
   return (
-    <Alert variant="info" className="mt-4">
-      <Info />
-      <AlertTitle>
+    <div className={styles.notice}>
+      <button
+        type="button"
+        className={styles.noticeClose}
+        aria-label={t("login.ssoNotice.close")}
+        onClick={() => setDismissed(true)}
+      >
+        <X className="size-3.5" />
+      </button>
+      <p className={styles.noticeBody}>
         <Trans
           i18nKey="login.ssoNotice.title"
           components={{
-            setting: (
-              <code className="bg-muted px-1 py-0.5 rounded-sm text-xs">AUTO_REDIRECT_UI_LOGIN_TO_SSO=true</code>
-            ),
+            setting: <code className={styles.code}>AUTO_REDIRECT_UI_LOGIN_TO_SSO=true</code>,
           }}
         />
-      </AlertTitle>
-      <AlertAction>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label={t("login.ssoNotice.close")}
-          onClick={() => setDismissed(true)}
-        >
-          <X className="size-4" />
-        </Button>
-      </AlertAction>
-    </Alert>
+      </p>
+    </div>
+  );
+}
+
+function PasswordField({ control, disabled }: { control: Control<LoginFormValues>; disabled: boolean }) {
+  const { t } = useTranslation();
+  const [revealed, setRevealed] = useState(false);
+  const toggleLabel = revealed ? t("shared.passwordInput.hide") : t("shared.passwordInput.show");
+
+  return (
+    <FormField control={control} name="password" label={t("login.form.password.label")} className={styles.field}>
+      {({ ref, ...field }) => (
+        <>
+          <input
+            {...field}
+            ref={ref}
+            type={revealed ? "text" : "password"}
+            placeholder=" "
+            autoComplete="current-password"
+            disabled={disabled}
+            className={`${styles.input} ${styles.inputToggle}`}
+          />
+          <button
+            type="button"
+            className={styles.reveal}
+            disabled={disabled}
+            onClick={() => setRevealed((current) => !current)}
+          >
+            {toggleLabel}
+          </button>
+        </>
+      )}
+    </FormField>
   );
 }
 
@@ -223,175 +253,156 @@ function LoginPageContent() {
   // Show disabled message if admin UI is disabled
   if (uiConfig && uiConfig.admin_ui_disabled) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-muted">
-        <Card className="w-full max-w-lg shadow-md">
-          <CardContent>
-            <div className="flex w-full flex-col gap-4">
-              <LoginLogo proxyBaseUrl={getServingProxyBaseUrl()} />
-
-              <Alert variant="warning">
-                <TriangleAlert />
-                <AlertTitle>{t("login.adminDisabled.title")}</AlertTitle>
-                <AlertDescription>
-                  <p className="text-sm">{t("login.adminDisabled.description")}</p>
-                  <p className="mt-2 text-sm">
-                    <code className="bg-muted px-1 py-0.5 rounded-sm text-xs">DISABLE_ADMIN_UI=False</code>
-                  </p>
-                </AlertDescription>
-              </Alert>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+      <LoginShell caption={t("login.visual.caption")}>
+        <div className={styles.form}>
+          <BrandMark />
+          <h1 className={styles.title}>{t("login.adminDisabled.title")}</h1>
+          <div role="alert" className={styles.notice} data-tone="error">
+            <p className={styles.noticeBody}>{t("login.adminDisabled.description")}</p>
+            <p className={styles.noticeBody}>
+              <code className={styles.code}>DISABLE_ADMIN_UI=False</code>
+            </p>
+          </div>
+        </div>
+      </LoginShell>
     );
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-muted">
-      <Card className="w-full max-w-lg shadow-md">
-        <CardContent>
-          <TooltipProvider>
-            <div className="flex w-full flex-col gap-4">
-              <LoginLogo proxyBaseUrl={getServingProxyBaseUrl()} />
+    <LoginShell caption={t("login.visual.caption")}>
+      <div className={styles.form}>
+        <BrandMark />
 
-              <div className="text-center">
-                <h3 className="text-2xl font-semibold text-foreground">{t("login.form.title")}</h3>
-                <p className="text-sm text-muted-foreground">{t("login.form.subtitle")}</p>
-              </div>
+        <h1 className={styles.title}>{t("login.form.title")}</h1>
+        <p className={styles.subtitle}>{t("login.form.subtitle")}</p>
 
-              {!uiConfig?.hide_default_credentials_hint && (
-                <Alert variant="info">
-                  <Info />
-                  <AlertTitle>{t("login.form.defaultCredentials.title")}</AlertTitle>
-                  <AlertDescription>
-                    <p className="text-sm">
-                      <Trans
-                        i18nKey="login.form.defaultCredentials.body"
-                        components={{
-                          username: <code className="bg-muted px-1 py-0.5 rounded-sm text-xs">admin</code>,
-                          masterkey: <code className="bg-muted px-1 py-0.5 rounded-sm text-xs">MASTER_KEY</code>,
-                        }}
-                      />
-                    </p>
-                    <p className="mt-2 text-sm">
-                      <Trans
-                        i18nKey="login.form.defaultCredentials.help"
-                        components={{
-                          docs: (
-                            <a href="https://docs.litellm.ai/docs/proxy/ui" target="_blank" rel="noopener noreferrer" />
-                          ),
-                        }}
-                      />
-                    </p>
-                  </AlertDescription>
-                </Alert>
-              )}
-
-              {error && (
-                <Alert variant="error">
-                  <CircleAlert />
-                  <AlertTitle>{error}</AlertTitle>
-                </Alert>
-              )}
-
-              <form onSubmit={form.handleSubmit(handleSubmit)}>
-                <FieldGroup>
-                  {uiConfig?.is_control_plane && workers.length > 0 && (
-                    <Field>
-                      <FieldLabel htmlFor={workerFieldId}>{t("login.form.worker.label")}</FieldLabel>
-                      <Select
-                        items={workers.map((worker) => ({ label: worker.name, value: worker.worker_id }))}
-                        value={selectedWorkerId}
-                        onValueChange={(value: string | null) => setSelectedWorkerId(value)}
-                      >
-                        <SelectTrigger id={workerFieldId} className="h-10 w-full">
-                          <SelectValue placeholder={t("login.form.worker.placeholder")} />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {workers.map((worker) => (
-                            <SelectItem key={worker.worker_id} value={worker.worker_id}>
-                              {worker.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </Field>
-                  )}
-
-                  <FormField control={form.control} name="username" label={t("login.form.username.label")}>
-                    {({ ref, ...field }) => (
-                      <Input
-                        {...field}
-                        ref={ref}
-                        placeholder={t("login.form.username.placeholder")}
-                        autoComplete="username"
-                        disabled={isLoginLoading}
-                        className="h-10 rounded-md"
-                      />
-                    )}
-                  </FormField>
-
-                  <FormField control={form.control} name="password" label={t("login.form.password.label")}>
-                    {({ ref, ...field }) => (
-                      <PasswordInput
-                        {...field}
-                        ref={ref}
-                        placeholder={t("login.form.password.placeholder")}
-                        autoComplete="current-password"
-                        disabled={isLoginLoading}
-                        groupClassName="h-10"
-                      />
-                    )}
-                  </FormField>
-
-                  <Button type="submit" size="lg" disabled={isLoginLoading} className="w-full">
-                    {isLoginLoading && (
-                      <UiLoadingSpinner className="size-4" role="img" aria-label={t("login.form.loading")} />
-                    )}
-                    {isLoginLoading ? t("login.form.submitting") : t("login.form.submit")}
-                  </Button>
-
-                  {!uiConfig?.sso_configured ? (
-                    <Tooltip>
-                      <TooltipTrigger render={<span className="block w-full" />}>
-                        <Button type="button" variant="outline" size="lg" disabled className="w-full">
-                          {t("login.form.sso")}
-                        </Button>
-                      </TooltipTrigger>
-                      <TooltipContent>{t("login.form.ssoUnavailable")}</TooltipContent>
-                    </Tooltip>
-                  ) : (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="lg"
-                      disabled={isLoginLoading || (!!selectedWorkerId && workers.length === 0)}
-                      onClick={() => {
-                        const selectedWorker = workers.find((w) => w.worker_id === selectedWorkerId);
-                        if (selectedWorker) {
-                          // Store worker selection so useWorker hook restores it after redirect
-                          localStorage.setItem("litellm_selected_worker_id", selectedWorkerId!);
-                          switchToWorkerUrl(selectedWorker.url);
-                        }
-                        // SSO on the worker (or this instance if no worker), always
-                        // include return_to so the callback redirects back here
-                        const ssoBase = selectedWorker?.url ?? getProxyBaseUrl();
-                        const returnTo = encodeURIComponent(getLoginUrl(window.location.origin));
-                        window.location.assign(`${ssoBase}/sso/key/generate?return_to=${returnTo}`);
-                      }}
-                      className="w-full"
-                    >
-                      {t("login.form.sso")}
-                    </Button>
-                  )}
-                </FieldGroup>
-              </form>
+        <TooltipProvider>
+          {!uiConfig?.hide_default_credentials_hint && (
+            <div className={styles.notice}>
+              <span className={styles.noticeTitle}>{t("login.form.defaultCredentials.title")}</span>
+              <p className={styles.noticeBody}>
+                <Trans
+                  i18nKey="login.form.defaultCredentials.body"
+                  components={{
+                    username: <code className={styles.code}>admin</code>,
+                    masterkey: <code className={styles.code}>MASTER_KEY</code>,
+                  }}
+                />
+              </p>
+              <p className={styles.noticeBody}>
+                <Trans
+                  i18nKey="login.form.defaultCredentials.help"
+                  components={{
+                    docs: <a href="https://docs.litellm.ai/docs/proxy/ui" target="_blank" rel="noopener noreferrer" />,
+                  }}
+                />
+              </p>
             </div>
-            {uiConfig?.sso_configured && <SsoEnabledNotice />}
-          </TooltipProvider>
-        </CardContent>
-      </Card>
-    </div>
+          )}
+
+          {error && (
+            <div role="alert" className={styles.notice} data-tone="error">
+              {error}
+            </div>
+          )}
+
+          <form onSubmit={form.handleSubmit(handleSubmit)}>
+            {uiConfig?.is_control_plane && workers.length > 0 && (
+              <Field className={styles.fieldStatic}>
+                <FieldLabel htmlFor={workerFieldId} className={styles.staticLabel}>
+                  {t("login.form.worker.label")}
+                </FieldLabel>
+                <Select
+                  items={workers.map((worker) => ({ label: worker.name, value: worker.worker_id }))}
+                  value={selectedWorkerId}
+                  onValueChange={(value: string | null) => setSelectedWorkerId(value)}
+                >
+                  <SelectTrigger id={workerFieldId} className={styles.selectTrigger}>
+                    <SelectValue placeholder={t("login.form.worker.placeholder")} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {workers.map((worker) => (
+                      <SelectItem key={worker.worker_id} value={worker.worker_id}>
+                        {worker.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
+            )}
+
+            <FormField
+              control={form.control}
+              name="username"
+              label={t("login.form.username.label")}
+              className={styles.field}
+            >
+              {({ ref, ...field }) => (
+                <input
+                  {...field}
+                  ref={ref}
+                  type="text"
+                  placeholder=" "
+                  autoComplete="username"
+                  disabled={isLoginLoading}
+                  className={styles.input}
+                />
+              )}
+            </FormField>
+
+            <PasswordField control={form.control} disabled={isLoginLoading} />
+
+            <div className={styles.actions}>
+              <button
+                type="submit"
+                className={`${styles.button} ${styles.primary}`}
+                disabled={isLoginLoading}
+                data-loading={isLoginLoading}
+              >
+                {isLoginLoading && (
+                  <UiLoadingSpinner className="size-4" role="img" aria-label={t("login.form.loading")} />
+                )}
+                {isLoginLoading ? t("login.form.submitting") : t("login.form.submit")}
+              </button>
+
+              {!uiConfig?.sso_configured ? (
+                <Tooltip>
+                  <TooltipTrigger render={<span className="block w-full" />}>
+                    <button type="button" className={`${styles.button} ${styles.secondary}`} disabled>
+                      {t("login.form.sso")}
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent>{t("login.form.ssoUnavailable")}</TooltipContent>
+                </Tooltip>
+              ) : (
+                <button
+                  type="button"
+                  className={`${styles.button} ${styles.secondary}`}
+                  disabled={isLoginLoading || (!!selectedWorkerId && workers.length === 0)}
+                  onClick={() => {
+                    const selectedWorker = workers.find((w) => w.worker_id === selectedWorkerId);
+                    if (selectedWorker) {
+                      // Store worker selection so useWorker hook restores it after redirect
+                      localStorage.setItem("litellm_selected_worker_id", selectedWorkerId!);
+                      switchToWorkerUrl(selectedWorker.url);
+                    }
+                    // SSO on the worker (or this instance if no worker), always
+                    // include return_to so the callback redirects back here
+                    const ssoBase = selectedWorker?.url ?? getProxyBaseUrl();
+                    const returnTo = encodeURIComponent(getLoginUrl(window.location.origin));
+                    window.location.assign(`${ssoBase}/sso/key/generate?return_to=${returnTo}`);
+                  }}
+                >
+                  {t("login.form.sso")}
+                </button>
+              )}
+            </div>
+          </form>
+        </TooltipProvider>
+
+        {uiConfig?.sso_configured && <SsoEnabledNotice />}
+      </div>
+    </LoginShell>
   );
 }
 

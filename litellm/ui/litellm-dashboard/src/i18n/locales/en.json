@@ -9852,6 +9852,9 @@
       "title": "Admin UI Disabled",
       "description": "The Admin UI has been disabled by the administrator. To re-enable it, please update the following environment variable:"
     },
+    "visual": {
+      "caption": "> initializing LiteLLM proxy…\n> loading model router…\n> waiting for you"
+    },
     "form": {
       "title": "Login",
       "subtitle": "Access your LiteLLM Admin UI.",

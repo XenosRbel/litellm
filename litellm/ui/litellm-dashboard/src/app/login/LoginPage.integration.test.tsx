@@ -132,6 +132,21 @@ describe("LoginPage submit payload", () => {
     expect(mockMutate).not.toHaveBeenCalled();
   });
 
+  it("reveals the password on demand and masks it again", async () => {
+    const user = userEvent.setup();
+    renderLoginPage();
+    await screen.findByRole("heading", { name: "Login" });
+
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "sk-9876" } });
+    expect(screen.getByLabelText("Password")).toHaveAttribute("type", "password");
+
+    await user.click(screen.getByRole("button", { name: "Show password" }));
+    expect(screen.getByLabelText("Password")).toHaveAttribute("type", "text");
+
+    await user.click(screen.getByRole("button", { name: "Hide password" }));
+    expect(screen.getByLabelText("Password")).toHaveAttribute("type", "password");
+  });
+
   it("sends useV3:true for a worker chosen from the Worker picker", async () => {
     const user = userEvent.setup();
     WORKERS = [
