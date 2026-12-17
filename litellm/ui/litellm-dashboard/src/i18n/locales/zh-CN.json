@@ -1323,7 +1323,8 @@
         "vertexAiSearchWithEngine": "填写在 LiteLLM 中引用此资源的任意标识",
         "valkey": "my-search-index（Valkey 中的 FT 索引名称）",
         "mongodb": "my-vector-index（MongoDB Vector Search 索引名称）",
-        "opensearch": "my-knn-index（OpenSearch 索引名称）"
+        "opensearch": "my-knn-index（OpenSearch 索引名称）",
+        "qdrant": "my-collection（Qdrant 集合名称）"
       },
       "password": {
         "show": "显示密码",
@@ -1397,6 +1398,16 @@
           "dataStoreId": "大多数数据存储类型（Cloud Storage、BigQuery、Media）均可复制数据存储 ID，并填入下方的向量存储 ID 字段。",
           "engineId": "对于网站、医疗健康以及基于连接器的数据源（Drive、Gmail、Slack、Jira 等）：在数据存储之上创建搜索应用，然后复制 <strong>Engine ID</strong> 并填入 Engine ID 字段。向量存储 ID 仍为必填项，用作此记录在 LiteLLM 端的名称，但设置 Engine ID 后，GCP URL 中不会使用它。"
         }
+      },
+      "qdrant": {
+        "title": "需要配置 Qdrant",
+        "intro": "LiteLLM 搜索已存储在 Qdrant 中的点，不会为您创建集合或上传文档。创建此向量存储前，请确保：",
+        "steps": {
+          "collection": "您已创建集合并将点和向量载入其中。将该集合名称填写为向量存储 ID",
+          "embeddingModel": "您知道生成这些向量的嵌入模型及其输出维度。Qdrant 在集合中固定了向量维度，输出维度不同的模型会被拒绝。请先将该模型添加到代理的“模型”中，才能在下方选择",
+          "fields": "您知道哪个 payload 字段保存可读文本，以及集合是否使用命名向量。如果不是“text”和非命名向量，请在下方设置"
+        },
+        "howItWorks": "收到查询时，LiteLLM 会用下方选择的模型将其转换为向量，并返回集合中最相近的点。"
       }
     },
     "providerFields": {
@@ -1429,7 +1440,8 @@
         "hybridSearch": "混合搜索",
         "vectorBucketName": "向量存储桶名称",
         "indexName": "索引名称",
-        "awsRegion": "AWS 区域"
+        "awsRegion": "AWS 区域",
+        "vectorName": "向量名称（可选）"
       },
       "tooltips": {
         "pgVector": {
@@ -1488,6 +1500,13 @@
           "indexName": "向量索引名称，可选；未填写时将自动生成。",
           "region": "S3 存储桶所在的 AWS 区域，例如 us-west-2",
           "embeddingModel": "选择用于生成向量的嵌入模型"
+        },
+        "qdrant": {
+          "apiBase": "Qdrant 服务器的 URL（例如 http://localhost:6333）",
+          "apiKey": "Qdrant 服务器的 API 密钥。如果未启用身份验证，请留空",
+          "embeddingModel": "代理上生成 Qdrant 集合中已有向量的嵌入模型。它的输出维度必须与集合中固定的向量维度一致，否则 Qdrant 会拒绝查询。LiteLLM 用它对每个查询做嵌入，因此必须使用同一模型。如果列表中没找到，请先在“模型”中添加",
+          "vectorName": "Qdrant 点中向量的名称。如果集合使用无名向量，请留空",
+          "textField": "每个点中保存可读文本的 payload 字段。LiteLLM 在搜索结果中返回该文本（默认：text）"
         }
       }
     }

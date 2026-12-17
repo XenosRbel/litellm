@@ -133,6 +133,31 @@ describe("getVectorStoreProviderLogoAndName", () => {
     ]);
   });
 
+  it("registers qdrant with its url, optional key, proxy embedding model, named vector, and default text field", () => {
+    const fields = getProviderSpecificFields("qdrant");
+    const byName = (name: string) => fields.find((field) => field.name === name);
+
+    expect(getVectorStoreProviderLogoAndName("qdrant")).toEqual({
+      logo: expect.stringContaining("qdrant"),
+      displayName: VectorStoreProviders.Qdrant,
+    });
+    expect(vectorStoreProviderMap.Qdrant).toBe("qdrant");
+    expect(vectorStoreProviderLogoMap[VectorStoreProviders.Qdrant]).toContain("qdrant");
+    expect(fields.map((field) => field.name)).toEqual([
+      "api_base",
+      "api_key",
+      "embedding_model",
+      "qdrant_vector_name",
+      "qdrant_text_field",
+    ]);
+    expect(byName("api_base")).toMatchObject({ type: "text", required: true });
+    expect(byName("api_key")).toMatchObject({ type: "password", required: false });
+    expect(byName("embedding_model")).toMatchObject({ type: "select", required: true });
+    expect(byName("embedding_model")).not.toHaveProperty("options");
+    expect(byName("qdrant_vector_name")).toMatchObject({ type: "text", required: false });
+    expect(byName("qdrant_text_field")).toMatchObject({ type: "text", required: false, initialValue: "text" });
+  });
+
   it("resolves shared slugs to the same bundled logo as the provider map", () => {
     expect(getVectorStoreProviderLogoAndName("bedrock")).toEqual({
       logo: providerLogoMap[Providers.Bedrock],

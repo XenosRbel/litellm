@@ -41,7 +41,7 @@ import { SearchSelect } from "@/components/shared/SearchSelect";
 import { credentialOptions } from "@/components/shared/credentialOptions";
 import { codeSamples } from "@/i18n/untranslated/codeSamples";
 
-const EMBEDDING_MODEL_RENAME_PROVIDERS = new Set(["milvus", "valkey", "mongodb", "opensearch"]);
+const EMBEDDING_MODEL_RENAME_PROVIDERS = new Set(["milvus", "valkey", "mongodb", "opensearch", "qdrant"]);
 
 export const buildVectorStoreLitellmParams = (
   provider: string,
@@ -92,6 +92,8 @@ const TEXT_PROVIDER_FIELD_NAMES = [
   "opensearch_text_field",
   "opensearch_index_name",
   "opensearch_search_pipeline",
+  "qdrant_vector_name",
+  "qdrant_text_field",
 ] as const;
 
 const BOOLEAN_PROVIDER_FIELD_NAMES = ["opensearch_hybrid_search"] as const;
@@ -145,6 +147,8 @@ const vectorStoreShape = {
   opensearch_index_name: optionalText,
   opensearch_search_pipeline: optionalText,
   opensearch_hybrid_search: z.boolean().optional(),
+  qdrant_vector_name: optionalText,
+  qdrant_text_field: optionalText,
 };
 
 const vectorStoreSchema = z.object(vectorStoreShape).superRefine((values, ctx) => {
@@ -181,6 +185,7 @@ const VECTOR_STORE_ID_PLACEHOLDERS: Record<string, ParseKeys> = {
   valkey: "vectorStores.form.idPlaceholders.valkey",
   mongodb: "vectorStores.form.idPlaceholders.mongodb",
   opensearch: "vectorStores.form.idPlaceholders.opensearch",
+  qdrant: "vectorStores.form.idPlaceholders.qdrant",
 };
 
 const VERTEX_SEARCH_API_WITH_ENGINE_PLACEHOLDER: ParseKeys =
@@ -200,6 +205,7 @@ const EMPTY_VALUES: VectorStoreFormValues = {
   valkey_embedding_field: "embedding",
   opensearch_embedding_field: "embedding",
   opensearch_text_field: "text",
+  qdrant_text_field: "text",
 };
 
 const labelWithHint = (label: string, hint: string): React.ReactNode => (
@@ -415,6 +421,22 @@ const VectorStoreForm: React.FC<VectorStoreFormProps> = ({
                       <li>{t("vectorStores.form.opensearch.steps.embeddingModel")}</li>
                       <li>{t("vectorStores.form.opensearch.steps.credentials")}</li>
                     </ol>
+                  </AlertDescription>
+                </Alert>
+              )}
+
+              {selectedProvider === "qdrant" && (
+                <Alert variant="info">
+                  <Info />
+                  <AlertTitle>{t("vectorStores.form.qdrant.title")}</AlertTitle>
+                  <AlertDescription>
+                    <p>{t("vectorStores.form.qdrant.intro")}</p>
+                    <ol style={{ marginLeft: "16px", marginTop: "8px", listStyleType: "decimal" }}>
+                      <li>{t("vectorStores.form.qdrant.steps.collection")}</li>
+                      <li>{t("vectorStores.form.qdrant.steps.embeddingModel")}</li>
+                      <li>{t("vectorStores.form.qdrant.steps.fields")}</li>
+                    </ol>
+                    <p style={{ marginTop: "8px" }}>{t("vectorStores.form.qdrant.howItWorks")}</p>
                   </AlertDescription>
                 </Alert>
               )}

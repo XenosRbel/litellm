@@ -120,6 +120,27 @@ describe("buildVectorStoreLitellmParams", () => {
     });
   });
 
+  it("renames the qdrant embedding model and sends only qdrant fields", () => {
+    const params = buildVectorStoreLitellmParams("qdrant", {
+      api_base: "http://localhost:6333",
+      api_key: "qdrant-key",
+      embedding_model: "text-embedding-3-small",
+      qdrant_vector_name: "dense",
+      qdrant_text_field: "content",
+      valkey_host: "left-over-from-valkey.example.com",
+    });
+
+    expect(params).toEqual({
+      api_base: "http://localhost:6333",
+      api_key: "qdrant-key",
+      litellm_embedding_model: "text-embedding-3-small",
+      qdrant_vector_name: "dense",
+      qdrant_text_field: "content",
+    });
+    expect(params).not.toHaveProperty("embedding_model");
+    expect(params).not.toHaveProperty("valkey_host");
+  });
+
   it("renames embedding_model to litellm_embedding_model for mongodb", () => {
     const formValues = {
       ...MONGODB_REQUIRED_FORM_VALUES,

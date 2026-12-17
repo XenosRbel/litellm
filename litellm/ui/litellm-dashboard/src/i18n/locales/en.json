@@ -1574,7 +1574,8 @@
         "vertexAiSearchWithEngine": "Any identifier you'll use to reference this in LiteLLM",
         "valkey": "my-search-index (FT index name in Valkey)",
         "mongodb": "my-vector-index (MongoDB Vector Search index name)",
-        "opensearch": "my-knn-index (OpenSearch index name)"
+        "opensearch": "my-knn-index (OpenSearch index name)",
+        "qdrant": "my-collection (Qdrant collection name)"
       },
       "password": {
         "show": "Show Password",
@@ -1648,6 +1649,16 @@
           "dataStoreId": "For most data store types (Cloud Storage, BigQuery, Media): copy the data store ID and enter it in the Vector Store ID field below.",
           "engineId": "For website, healthcare, and connector-based sources (Drive, Gmail, Slack, Jira, etc.): create a search app on top of the data store, then copy the <strong>Engine ID</strong> and enter it in the Engine ID field. The Vector Store ID is still required as the LiteLLM-side name for this record, but it isn't used in the GCP URL when Engine ID is set."
         }
+      },
+      "qdrant": {
+        "title": "Qdrant Setup Required",
+        "intro": "LiteLLM searches points you have already stored in Qdrant. It does not create the collection or upload documents for you. Before creating this vector store, make sure:",
+        "steps": {
+          "collection": "You have already created a collection and loaded your points and embeddings into it. Enter that collection name as the Vector Store ID",
+          "embeddingModel": "You know which embedding model created those stored vectors and how many dimensions it outputs. Qdrant fixes the vector size in the collection, so a model with a different output size will be rejected. Add the model to this proxy under Models so you can pick it below",
+          "fields": "You know the payload field that holds readable text, and whether the collection uses a named vector. Set them below if they are not \"text\" and an unnamed vector"
+        },
+        "howItWorks": "When a query comes in, LiteLLM converts it to an embedding with the model below and returns the closest matching points from your collection."
       }
     },
     "providerFields": {
@@ -1680,7 +1691,8 @@
         "hybridSearch": "Hybrid Search",
         "vectorBucketName": "Vector Bucket Name",
         "indexName": "Index Name",
-        "awsRegion": "AWS Region"
+        "awsRegion": "AWS Region",
+        "vectorName": "Vector Name (optional)"
       },
       "tooltips": {
         "pgVector": {
@@ -1739,6 +1751,13 @@
           "indexName": "Name for the vector index (optional, will be auto-generated if not provided)",
           "region": "AWS region where the S3 bucket is located (e.g., us-west-2)",
           "embeddingModel": "Select the embedding model to use for vector generation"
+        },
+        "qdrant": {
+          "apiBase": "The URL of your Qdrant server (e.g., http://localhost:6333)",
+          "apiKey": "API key for your Qdrant server. Leave blank if authentication is disabled",
+          "embeddingModel": "The embedding model on this proxy that created the vectors already stored in your Qdrant collection. Its output size must match the vector size fixed in the collection, or Qdrant rejects the query. LiteLLM uses it to embed each search query, so use the same model. Add it under Models first if it is not listed",
+          "vectorName": "Name of the vector in your Qdrant points. Leave blank if the collection uses an unnamed vector",
+          "textField": "The payload field in each point that holds its readable text. LiteLLM returns this text in search results (default: text)"
         }
       }
     }

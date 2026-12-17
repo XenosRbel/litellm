@@ -12130,6 +12130,12 @@ class ProviderConfigManager:
             )
 
             return OpenSearchVectorStoreConfig()
+        elif litellm.LlmProviders.QDRANT == provider:
+            from litellm.llms.qdrant.vector_stores.transformation import (
+                QdrantVectorStoreConfig,
+            )
+
+            return QdrantVectorStoreConfig()
         return None
 
     @staticmethod

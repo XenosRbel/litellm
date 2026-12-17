@@ -4,6 +4,7 @@ import awsLogo from "../../public/assets/logos/aws.svg";
 import milvusLogo from "../../public/assets/logos/milvus.svg";
 import mongodbLogo from "../../public/assets/logos/mongodb.svg";
 import postgresqlLogo from "../../public/assets/logos/postgresql.svg";
+import qdrantLogo from "../../public/assets/logos/qdrant.png";
 import s3VectorLogo from "../../public/assets/logos/s3_vector.png";
 import valkeyLogo from "../../public/assets/logos/valkey.svg";
 
@@ -19,6 +20,7 @@ export enum VectorStoreProviders {
   Milvus = "Milvus",
   MongoDB = "MongoDB (BETA)",
   Valkey = "Valkey",
+  Qdrant = "Qdrant",
 }
 
 export const vectorStoreProviderMap: Record<string, string> = {
@@ -33,6 +35,7 @@ export const vectorStoreProviderMap: Record<string, string> = {
   S3Vectors: "s3_vectors",
   OpenSearch: "opensearch",
   Valkey: "valkey",
+  Qdrant: "qdrant",
 };
 
 export const vectorStoreProviderLogoMap: Record<string, string> = {
@@ -47,6 +50,7 @@ export const vectorStoreProviderLogoMap: Record<string, string> = {
   [VectorStoreProviders.S3Vectors]: s3VectorLogo.src,
   [VectorStoreProviders.OpenSearch]: awsLogo.src,
   [VectorStoreProviders.Valkey]: valkeyLogo.src,
+  [VectorStoreProviders.Qdrant]: qdrantLogo.src,
 };
 
 // Define field types for provider-specific configurations
@@ -408,6 +412,47 @@ export const vectorStoreProviderFields: Record<string, VectorStoreFieldConfig[]>
       placeholder: "text-embedding-3-small",
       required: true,
       type: "select",
+    },
+  ],
+  qdrant: [
+    {
+      name: "api_base",
+      label: "vectorStores.providerFields.labels.apiBase",
+      tooltip: "vectorStores.providerFields.tooltips.qdrant.apiBase",
+      placeholder: "http://localhost:6333",
+      required: true,
+      type: "text",
+    },
+    {
+      name: "api_key",
+      label: "vectorStores.providerFields.labels.apiKey",
+      tooltip: "vectorStores.providerFields.tooltips.qdrant.apiKey",
+      required: false,
+      type: "password",
+    },
+    {
+      name: "embedding_model",
+      label: "vectorStores.providerFields.labels.embeddingModel",
+      tooltip: "vectorStores.providerFields.tooltips.qdrant.embeddingModel",
+      placeholder: "text-embedding-3-small",
+      required: true,
+      type: "select",
+    },
+    {
+      name: "qdrant_vector_name",
+      label: "vectorStores.providerFields.labels.vectorName",
+      tooltip: "vectorStores.providerFields.tooltips.qdrant.vectorName",
+      required: false,
+      type: "text",
+    },
+    {
+      name: "qdrant_text_field",
+      label: "vectorStores.providerFields.labels.textField",
+      tooltip: "vectorStores.providerFields.tooltips.qdrant.textField",
+      placeholder: "text",
+      required: false,
+      type: "text",
+      initialValue: "text",
     },
   ],
 };

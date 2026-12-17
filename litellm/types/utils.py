@@ -4925,6 +4925,7 @@ class LlmProviders(str, Enum):
     VALKEY = "valkey"
     MONGODB = "mongodb"
     OPENSEARCH = "opensearch"
+    QDRANT = "qdrant"
     HELICONE = "helicone"
     HYPERBOLIC = "hyperbolic"
     RECRAFT = "recraft"
