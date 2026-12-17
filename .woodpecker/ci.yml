@@ -1,0 +1,45 @@
+# Woodpecker CI — сборка и пуш образа LiteLLM в self-hosted registry.
+#
+# Секреты (Woodpecker UI → repo settings → Secrets):
+#   registry_host      — хост+порт регистра (без пути)
+#   registry_username  — логин в registry
+#   registry_password  — пароль/токен
+#
+# Namespace и имя образа берутся из GitHub-репозитория:
+#   CI_REPO_OWNER / CI_REPO_NAME
+
+when:
+  - event: push
+    branch: dev
+  - event: manual
+
+steps:
+  build-image:
+    image: docker:28-cli
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      REGISTRY_HOST:
+        from_secret: registry_host
+      REGISTRY_PASSWORD:
+        from_secret: registry_password
+      REGISTRY_USERNAME:
+        from_secret: registry_username
+    commands:
+      - IMAGE_OWNER=$(echo "$CI_REPO_OWNER" | tr '[:upper:]' '[:lower:]')
+      - IMAGE_NAME=$(echo "$CI_REPO_NAME"  | tr '[:upper:]' '[:lower:]')
+      - IMAGE="$REGISTRY_HOST/$IMAGE_OWNER/$IMAGE_NAME"
+      - echo "$REGISTRY_PASSWORD" | docker login "$REGISTRY_HOST" -u "$REGISTRY_USERNAME" --password-stdin
+      - |
+        sed -i 's|^RUN apk add|RUN echo "https://packages.wolfi.dev/os" >> /etc/apk/repositories \&\& apk add|' \
+          litellm/deploy/docker/Dockerfile
+      - |
+        docker build \
+          --target runtime \
+          --build-arg LITELLM_RELEASE_TAG="$${CI_COMMIT_SHA}" \
+          -f litellm/deploy/docker/Dockerfile \
+          -t "$IMAGE:$${CI_COMMIT_SHA}" \
+          -t "$IMAGE:latest" \
+          .
+      - docker push "$IMAGE:$${CI_COMMIT_SHA}"
+      - docker push "$IMAGE:latest"
