@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { englishName, Locales, nativeName, resolveLanguage, supportedLanguages } from "./languages";
+import { englishName, Locales, LOCALES, nativeName, resolveLanguage, supportedLanguages } from "./languages";
 
 const locales: Locales = new Map([["ja", async () => ({})]]);
 
@@ -22,6 +22,10 @@ describe("supportedLanguages", () => {
   it("puts English first, then every language with translations", () => {
     expect(supportedLanguages(locales)).toEqual(["en", "ja"]);
     expect(supportedLanguages(new Map())).toEqual(["en"]);
+  });
+
+  it("registers Russian and Chinese in the shipped locale registry", () => {
+    expect(supportedLanguages(LOCALES)).toEqual(expect.arrayContaining(["en", "ru", "zh-CN"]));
   });
 });
 
