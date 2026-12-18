@@ -1,12 +1,14 @@
 import React, { useEffect, useId, useRef, useState } from "react";
+import type { ParseKeys } from "i18next";
 import { useTranslation } from "react-i18next";
 import { toast } from "@/lib/toast";
 import { CircleCheck, CircleHelp, Inbox, X } from "lucide-react";
 import { v4 as uuidv4 } from "uuid";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/shared/Alert";
-import { ragIngestCall } from "@/components/networking";
+import { ragIngestCall, vectorStoreCreateCall } from "@/components/networking";
 import { DocumentUpload, RAGIngestResponse } from "@/components/vector_store_management/types";
 import DocumentsTable from "./DocumentsTable";
+import { buildVectorStoreLitellmParams } from "./VectorStoreForm";
 import {
   VectorStoreProviders,
   vectorStoreProviderLogoMap,
@@ -37,7 +39,14 @@ const ACCEPTED_DOCUMENT_TYPES = [
 
 const MAX_DOCUMENT_BYTES = 50 * 1024 * 1024;
 
-const RAG_INGEST_UNSUPPORTED_PROVIDERS = new Set(["valkey", "opensearch", "qdrant"]);
+const RAG_INGEST_UNSUPPORTED_PROVIDERS = new Set(["valkey", "opensearch"]);
+
+const CREATE_ONLY_PROVIDERS = new Set(["qdrant"]);
+
+const CREATE_ONLY_ID_PLACEHOLDERS: Record<string, ParseKeys> = {
+  qdrant: "vectorStores.form.idPlaceholders.qdrant",
+};
+const DEFAULT_CREATE_ONLY_ID_PLACEHOLDER: ParseKeys = "vectorStores.form.idPlaceholders.default";
 
 const providerItems = Object.entries(VectorStoreProviders)
   .filter(([providerEnum]) => !RAG_INGEST_UNSUPPORTED_PROVIDERS.has(vectorStoreProviderMap[providerEnum]))
@@ -106,12 +115,15 @@ const CreateVectorStore: React.FC<CreateVectorStoreProps> = ({ accessToken, onSu
   const [selectedProvider, setSelectedProvider] = useState<string>("bedrock");
   const [vectorStoreName, setVectorStoreName] = useState<string>("");
   const [vectorStoreDescription, setVectorStoreDescription] = useState<string>("");
+  const [vectorStoreIdInput, setVectorStoreIdInput] = useState<string>("");
   const [ingestResults, setIngestResults] = useState<RAGIngestResponse[]>([]);
   const [providerParams, setProviderParams] = useState<Record<string, unknown>>({});
   const documentsInputId = useId();
   const resetTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(() => () => clearTimeout(resetTimer.current), []);
+
+  const isCreateOnlyProvider = CREATE_ONLY_PROVIDERS.has(selectedProvider);
 
   const isSupportedDocument = (file: File): boolean => {
     if (!ACCEPTED_DOCUMENT_TYPES.includes(file.type)) {
@@ -144,12 +156,37 @@ const CreateVectorStore: React.FC<CreateVectorStoreProps> = ({ accessToken, onSu
     setDocuments((prev) => prev.filter((doc) => doc.uid !== uid));
   };
 
-  const handleCreateVectorStore = async () => {
-    if (documents.length === 0) {
-      toast.warning(t("vectorStores.create.toasts.noDocuments"));
-      return;
+  const createSearchOnlyVectorStore = async (accessToken: string, collectionName: string) => {
+    setIsCreating(true);
+    try {
+      const payload = {
+        vector_store_id: collectionName,
+        custom_llm_provider: selectedProvider,
+        vector_store_name: vectorStoreName || undefined,
+        vector_store_description: vectorStoreDescription || undefined,
+        vector_store_metadata: {},
+        litellm_params: buildVectorStoreLitellmParams(selectedProvider, providerParams),
+      };
+      await vectorStoreCreateCall(accessToken, payload);
+      toast.success(t("vectorStores.form.toasts.created"));
+      onSuccess?.(collectionName);
+      clearTimeout(resetTimer.current);
+      resetTimer.current = setTimeout(() => {
+        resetTimer.current = undefined;
+        setVectorStoreIdInput("");
+        setProviderParams({});
+        setVectorStoreName("");
+        setVectorStoreDescription("");
+      }, 3000);
+    } catch (error) {
+      console.error("Error creating vector store:", error);
+      toast.fromError(t("vectorStores.create.toasts.createFailed", { error: String(error) }));
+    } finally {
+      setIsCreating(false);
     }
+  };
 
+  const handleCreateVectorStore = async () => {
     if (!selectedProvider) {
       toast.warning(t("vectorStores.create.toasts.noProvider"));
       return;
@@ -180,6 +217,21 @@ const CreateVectorStore: React.FC<CreateVectorStoreProps> = ({ accessToken, onSu
 
     if (!accessToken) {
       toast.error(t("vectorStores.create.toasts.noAccessToken"));
+      return;
+    }
+
+    if (isCreateOnlyProvider) {
+      const collectionName = vectorStoreIdInput.trim();
+      if (!collectionName) {
+        toast.warning(t("vectorStores.form.errors.vectorStoreIdRequired"));
+        return;
+      }
+      await createSearchOnlyVectorStore(accessToken, collectionName);
+      return;
+    }
+
+    if (documents.length === 0) {
+      toast.warning(t("vectorStores.create.toasts.noDocuments"));
       return;
     }
 
@@ -275,41 +327,45 @@ const CreateVectorStore: React.FC<CreateVectorStoreProps> = ({ accessToken, onSu
         </div>
 
         {/* Upload Area */}
-        <Card>
-          <CardContent>
-            <div className="mb-4">
-              <p className="font-medium">{t("vectorStores.create.upload.title")}</p>
-              <p className="text-sm text-muted-foreground block mt-1">{t("vectorStores.create.upload.description")}</p>
-            </div>
-            <label
-              htmlFor={documentsInputId}
-              className="flex cursor-pointer flex-col items-center gap-2 rounded-md border border-dashed border-input bg-muted/30 px-6 py-10 text-center transition-colors hover:border-primary hover:bg-muted/50 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50"
-              onDragOver={(event) => event.preventDefault()}
-              onDrop={(event) => {
-                event.preventDefault();
-                handleAddDocuments(Array.from(event.dataTransfer.files));
-              }}
-            >
-              <Inbox className="size-12 text-primary" />
-              <span className="text-base">{t("vectorStores.create.upload.dropzone")}</span>
-              <span className="text-sm text-muted-foreground">{t("vectorStores.create.upload.formats")}</span>
-              <input
-                id={documentsInputId}
-                type="file"
-                multiple
-                accept={ACCEPTED_DOCUMENT_EXTENSIONS}
-                className="sr-only"
-                onChange={(event) => {
-                  handleAddDocuments(Array.from(event.target.files ?? []));
-                  event.target.value = "";
+        {!isCreateOnlyProvider && (
+          <Card>
+            <CardContent>
+              <div className="mb-4">
+                <p className="font-medium">{t("vectorStores.create.upload.title")}</p>
+                <p className="text-sm text-muted-foreground block mt-1">
+                  {t("vectorStores.create.upload.description")}
+                </p>
+              </div>
+              <label
+                htmlFor={documentsInputId}
+                className="flex cursor-pointer flex-col items-center gap-2 rounded-md border border-dashed border-input bg-muted/30 px-6 py-10 text-center transition-colors hover:border-primary hover:bg-muted/50 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50"
+                onDragOver={(event) => event.preventDefault()}
+                onDrop={(event) => {
+                  event.preventDefault();
+                  handleAddDocuments(Array.from(event.dataTransfer.files));
                 }}
-              />
-            </label>
-          </CardContent>
-        </Card>
+              >
+                <Inbox className="size-12 text-primary" />
+                <span className="text-base">{t("vectorStores.create.upload.dropzone")}</span>
+                <span className="text-sm text-muted-foreground">{t("vectorStores.create.upload.formats")}</span>
+                <input
+                  id={documentsInputId}
+                  type="file"
+                  multiple
+                  accept={ACCEPTED_DOCUMENT_EXTENSIONS}
+                  className="sr-only"
+                  onChange={(event) => {
+                    handleAddDocuments(Array.from(event.target.files ?? []));
+                    event.target.value = "";
+                  }}
+                />
+              </label>
+            </CardContent>
+          </Card>
+        )}
 
         {/* Documents Table */}
-        {documents.length > 0 && (
+        {!isCreateOnlyProvider && documents.length > 0 && (
           <Card>
             <CardContent>
               <div className="mb-4">
@@ -385,6 +441,23 @@ const CreateVectorStore: React.FC<CreateVectorStoreProps> = ({ accessToken, onSu
                 </Select>
               </Field>
 
+              {isCreateOnlyProvider && (
+                <Field>
+                  <FieldLabel htmlFor="vector-store-id">
+                    {labelWithHint(
+                      t("vectorStores.form.fields.vectorStoreId"),
+                      t("vectorStores.form.fields.vectorStoreIdHint"),
+                    )}
+                  </FieldLabel>
+                  <Input
+                    id="vector-store-id"
+                    value={vectorStoreIdInput}
+                    onChange={(e) => setVectorStoreIdInput(e.target.value)}
+                    placeholder={t(CREATE_ONLY_ID_PLACEHOLDERS[selectedProvider] ?? DEFAULT_CREATE_ONLY_ID_PLACEHOLDER)}
+                  />
+                </Field>
+              )}
+
               {/* S3 Vectors Configuration */}
               {selectedProvider === "s3_vectors" && (
                 <S3VectorsConfig
@@ -416,7 +489,11 @@ const CreateVectorStore: React.FC<CreateVectorStoreProps> = ({ accessToken, onSu
               <Button
                 size="lg"
                 onClick={handleCreateVectorStore}
-                disabled={isCreating || documents.length === 0 || !selectedProvider}
+                disabled={
+                  isCreating ||
+                  !selectedProvider ||
+                  (isCreateOnlyProvider ? vectorStoreIdInput.trim().length === 0 : documents.length === 0)
+                }
               >
                 {isCreating && <UiLoadingSpinner className="size-4" />}
                 {isCreating ? t("vectorStores.create.buttons.creating") : t("vectorStores.create.buttons.create")}

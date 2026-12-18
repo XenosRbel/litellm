@@ -7,6 +7,7 @@ import * as fetchModels from "@/components/llm_calls/fetch_models";
 
 vi.mock("@/components/networking", () => ({
   ragIngestCall: vi.fn(),
+  vectorStoreCreateCall: vi.fn(),
 }));
 
 vi.mock("@/components/llm_calls/fetch_models", () => ({
@@ -29,6 +30,10 @@ vi.mock("@/components/vector_store_providers", () => ({
     "AWS S3 Vectors": "https://example.com/aws.png",
     "PG Vector": "https://example.com/pg.png",
   },
+  getVectorStoreProviderLogoAndName: vi.fn((provider: string) => ({
+    logo: "https://example.com/logo.png",
+    displayName: provider,
+  })),
   getProviderSpecificFields: vi.fn((provider: string) => {
     if (provider === "pg_vector") {
       return [

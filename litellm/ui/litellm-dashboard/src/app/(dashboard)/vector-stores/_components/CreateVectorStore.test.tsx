@@ -8,6 +8,7 @@ import { toast } from "@/lib/toast";
 // Mock the networking module
 vi.mock("@/components/networking", () => ({
   ragIngestCall: vi.fn(),
+  vectorStoreCreateCall: vi.fn(),
 }));
 
 // Mock vector_store_providers
@@ -19,6 +20,7 @@ vi.mock("@/components/vector_store_providers", () => ({
     S3Vectors: "AWS S3 Vectors",
     Valkey: "Valkey",
     OpenSearch: "Amazon OpenSearch",
+    Qdrant: "Qdrant",
   },
   vectorStoreProviderMap: {
     BEDROCK: "bedrock",
@@ -27,6 +29,7 @@ vi.mock("@/components/vector_store_providers", () => ({
     S3Vectors: "s3_vectors",
     Valkey: "valkey",
     OpenSearch: "opensearch",
+    Qdrant: "qdrant",
   },
   vectorStoreProviderLogoMap: {
     "Amazon Bedrock": "https://example.com/bedrock.png",
@@ -35,8 +38,55 @@ vi.mock("@/components/vector_store_providers", () => ({
     "AWS S3 Vectors": "https://example.com/aws.png",
     Valkey: "https://example.com/valkey.svg",
     "Amazon OpenSearch": "https://example.com/aws.svg",
+    Qdrant: "https://example.com/qdrant.png",
   },
+  getVectorStoreProviderLogoAndName: vi.fn((provider: string) => ({
+    logo: "https://example.com/logo.png",
+    displayName: provider,
+  })),
   getProviderSpecificFields: vi.fn((provider: string) => {
+    if (provider === "qdrant") {
+      return [
+        {
+          name: "api_base",
+          label: "API Base",
+          tooltip: "Qdrant server URL",
+          placeholder: "http://localhost:6333",
+          required: true,
+          type: "text",
+        },
+        {
+          name: "api_key",
+          label: "API Key",
+          tooltip: "Qdrant API key",
+          required: false,
+          type: "password",
+        },
+        {
+          name: "embedding_model",
+          label: "Embedding Model",
+          tooltip: "Embedding model to use",
+          placeholder: "text-embedding-3-small",
+          required: true,
+          type: "select",
+        },
+        {
+          name: "qdrant_vector_name",
+          label: "Vector Name",
+          tooltip: "Named vector in the collection",
+          required: false,
+          type: "text",
+        },
+        {
+          name: "qdrant_text_field",
+          label: "Text Field",
+          tooltip: "Payload field holding the document text",
+          placeholder: "text",
+          required: false,
+          type: "text",
+        },
+      ];
+    }
     if (provider === "s3_vectors") {
       return [
         {
@@ -327,5 +377,52 @@ describe("CreateVectorStore", () => {
 
     expect(toast.warning).toHaveBeenCalledWith("Please provide Vector Bucket Name");
     expect(networking.ragIngestCall).not.toHaveBeenCalled();
+  });
+
+  it("offers Qdrant and creates a search-only vector store without ingesting documents", async () => {
+    const user = userEvent.setup();
+    const mockCreate = vi.mocked(networking.vectorStoreCreateCall);
+    mockCreate.mockResolvedValue(undefined);
+    const onSuccess = vi.fn();
+    render(<CreateVectorStore accessToken="test-token" onSuccess={onSuccess} />);
+
+    await user.click(screen.getByRole("combobox", { name: /Provider/ }));
+    await user.click(await screen.findByRole("option", { name: /Qdrant/ }));
+
+    expect(screen.queryByText("Step 1: Upload Documents")).not.toBeInTheDocument();
+    expect(screen.getByPlaceholderText("http://localhost:6333")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByPlaceholderText("http://localhost:6333"), {
+      target: { value: "http://qdrant.internal:6333" },
+    });
+    fireEvent.change(screen.getByPlaceholderText("my-collection (Qdrant collection name)"), {
+      target: { value: "docs" },
+    });
+    fireEvent.change(screen.getByPlaceholderText("text-embedding-3-small"), {
+      target: { value: "text-embedding-3-small" },
+    });
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /Create Vector Store/i }));
+    });
+
+    await waitFor(() => expect(mockCreate).toHaveBeenCalledTimes(1));
+    const expectedPayload = {
+      vector_store_id: "docs",
+      custom_llm_provider: "qdrant",
+      vector_store_name: undefined,
+      vector_store_description: undefined,
+      vector_store_metadata: {},
+      litellm_params: {
+        api_base: "http://qdrant.internal:6333",
+        api_key: undefined,
+        litellm_embedding_model: "text-embedding-3-small",
+        qdrant_vector_name: undefined,
+        qdrant_text_field: undefined,
+      },
+    };
+    expect(mockCreate).toHaveBeenCalledWith("test-token", expectedPayload);
+    expect(networking.ragIngestCall).not.toHaveBeenCalled();
+    expect(onSuccess).toHaveBeenCalledWith("docs");
   });
 });
