@@ -31,9 +31,6 @@ steps:
       - IMAGE="$REGISTRY_HOST/$IMAGE_OWNER/$IMAGE_NAME"
       - echo "$REGISTRY_PASSWORD" | docker login "$REGISTRY_HOST" -u "$REGISTRY_USERNAME" --password-stdin
       - |
-        sed -i 's|^RUN apk add|RUN echo "https://packages.wolfi.dev/os" >> /etc/apk/repositories \&\& apk add|' \
-          litellm/deploy/docker/Dockerfile
-      - |
         docker build \
           --target runtime \
           --build-arg LITELLM_RELEASE_TAG="$${CI_COMMIT_SHA}" \
