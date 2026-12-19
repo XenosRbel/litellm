@@ -55,6 +55,12 @@ echo ">>> Image:      $IMAGE:$COMMIT_SHA (и :latest)"
 echo ">>> Dockerfile: $DOCKERFILE (target=$TARGET)"
 echo ">>> Platform:   $PLATFORM"
 echo ">>> Push:       $PUSH"
+
+if [ "$(uname -s)" = "Darwin" ] && [ "$(uname -m)" = "arm64" ] && [ "$PLATFORM" = "linux/amd64" ]; then
+  echo ">>> TIP: linux/amd64 на Apple Silicon собирается через эмуляцию и идёт очень медленно."
+  echo ">>>      Для локальной проверки: PLATFORM=linux/arm64 ./build-local.sh"
+fi
+
 echo
 
 # ---- Патч Dockerfile (как в CI) ----------------------------------------

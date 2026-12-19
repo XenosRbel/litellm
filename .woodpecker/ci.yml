@@ -30,13 +30,20 @@ steps:
       - IMAGE_NAME=$(echo "$CI_REPO_NAME"  | tr '[:upper:]' '[:lower:]')
       - IMAGE="$REGISTRY_HOST/$IMAGE_OWNER/$IMAGE_NAME"
       - echo "$REGISTRY_PASSWORD" | docker login "$REGISTRY_HOST" -u "$REGISTRY_USERNAME" --password-stdin
+      - docker buildx inspect litellm-builder >/dev/null 2>&1 || docker buildx create --name litellm-builder --driver docker-container
+      - docker buildx use litellm-builder
+      - docker buildx inspect --bootstrap
       - |
-        docker build \
+        sed -i 's|^RUN apk add|RUN echo "https://packages.wolfi.dev/os" >> /etc/apk/repositories \&\& apk add|' \
+          litellm/deploy/docker/Dockerfile
+      - |
+        docker buildx build \
           --target runtime \
           --build-arg LITELLM_RELEASE_TAG="$${CI_COMMIT_SHA}" \
+          --provenance=false \
+          --sbom=false \
           -f litellm/deploy/docker/Dockerfile \
           -t "$IMAGE:$${CI_COMMIT_SHA}" \
           -t "$IMAGE:latest" \
+          --push \
           .
-      - docker push "$IMAGE:$${CI_COMMIT_SHA}"
-      - docker push "$IMAGE:latest"
